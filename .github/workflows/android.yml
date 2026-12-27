@@ -2,7 +2,8 @@ name: Build Android APK
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
   workflow_dispatch:
 
 permissions:
@@ -23,7 +24,7 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-       uses: android-actions/setup-android@v4
+      - uses: android-actions/setup-android@v4
 
       - name: Extract app files from ZIP
         run: |
