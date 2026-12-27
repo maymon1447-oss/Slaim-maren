@@ -1,0 +1,57 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Extract app files from ZIP
+        run: |
+          mkdir -p app
+          archive="$(find . -maxdepth 1 -type f -iname '*.zip' -print -quit)"
+          test -n "$archive" || { echo "App ZIP not found"; exit 1; }
+          unzip -oq "$archive" -d app
+
+      - name: Install dependencies
+        working-directory: app
+        run: npm ci --no-audit --no-fund
+
+      - name: Create Android project
+        working-directory: app
+        run: npx cap add android
+
+      - name: Sync app
+        working-directory: app
+        run: npx cap sync android
+
+      - name: Build APK
+        working-directory: app
+        run: chmod +x android/gradlew && cd android && ./gradlew assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: salaim-maran-debug-apk
+          path: app/android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
